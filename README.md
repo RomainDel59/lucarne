@@ -47,6 +47,10 @@ The image contains Python, FastAPI, `yt-dlp` with its EJS challenge solver, Deno
 - English source language and bundled French localization
 - Multi-user isolation from the first stored record
 
+## Control from an AI assistant (MCP)
+
+The [Nextcloud MCP Server](https://github.com/cbcoutinho/nextcloud-mcp-server) provides tools to control Lucarne from an MCP-compatible AI assistant, as the connected Nextcloud user: list subscriptions, catalogues and playlists, subscribe to a channel, manage catalogues and their channels, and manage playlists and add videos to them. Reading requires the `lucarne.read` scope, changes the `lucarne.write` scope.
+
 ## Data layout
 
 AppAPI exposes the application volume through `APP_PERSISTENT_STORAGE`. Lucarne creates:

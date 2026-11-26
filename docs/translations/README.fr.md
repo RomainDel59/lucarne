@@ -47,6 +47,10 @@ L'image contient Python, FastAPI, `yt-dlp` avec son résolveur de défis EJS, De
 - Anglais comme langue source et traduction française incluse
 - Isolation multi-utilisateur dès le premier enregistrement
 
+## Piloter depuis un assistant IA (MCP)
+
+Le [Nextcloud MCP Server](https://github.com/cbcoutinho/nextcloud-mcp-server) fournit des outils pour piloter Lucarne depuis un assistant IA compatible MCP, avec l'identité de l'utilisateur Nextcloud connecté : lister les abonnements, les catalogues et les playlists, s'abonner à une chaîne, gérer les catalogues et leurs chaînes, et gérer les playlists et y ajouter des vidéos. La lecture requiert le scope `lucarne.read`, les modifications le scope `lucarne.write`.
+
 ## Organisation des données
 
 AppAPI expose le volume de l'application via `APP_PERSISTENT_STORAGE`. Lucarne y crée :
