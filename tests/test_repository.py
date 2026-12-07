@@ -334,7 +334,6 @@ def test_a_database_without_the_metadata_language_is_upgraded(tmp_path: Path) ->
     assert (database.one("SELECT version FROM schema_meta") or {})["version"] == SCHEMA_VERSION
 
 
-
 def test_a_database_of_version_6_reads_the_live_events_of_its_channels(tmp_path: Path) -> None:
     database = Database(tmp_path / "old.db")
     database.initialize()
@@ -351,6 +350,7 @@ def test_a_database_of_version_6_reads_the_live_events_of_its_channels(tmp_path:
     upgraded = repository.channel("alice", int(channel["id"]))
     assert (upgraded["live_offset"], upgraded["live_exhausted"]) == (0, 0)
     assert (database.one("SELECT version FROM schema_meta") or {})["version"] == SCHEMA_VERSION
+
 
 def playlist_with_videos(repository: Repository, kind_url: str | None = None) -> tuple[dict, list[dict]]:
     playlist = repository.create_playlist("alice", "Mix", kind_url)

@@ -290,7 +290,6 @@ def test_the_reason_kept_is_the_message_of_youtube_without_the_yt_dlp_prefix() -
     assert plain["reason"] == "Something odd"
 
 
-
 def test_a_channel_is_listed_one_tab_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
     commands: list[list[str]] = []
 

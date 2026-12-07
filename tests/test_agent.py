@@ -406,7 +406,6 @@ def test_a_channel_whose_first_video_cannot_be_read_is_still_subscribed(
     assert hidden_rows(database) == [("video_01", 1, False)]
 
 
-
 class LiveTabYouTube:
     """A channel with two uploaded videos and two recorded live events, one of them still running."""
 
