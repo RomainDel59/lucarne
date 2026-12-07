@@ -2,7 +2,7 @@
 
 All notable changes to Lucarne are documented in this file.
 
-## Unreleased
+## 1.4.0
 
 - Add the recordings of the live events of a channel, listed in its Live tab, to the subscription with its other videos. Existing subscriptions receive them at their next synchronization. A live event that is not over yet is tried again later instead of being downloaded while it runs.
 - Add a button to copy the YouTube link of a channel, video or imported playlist, to share it.
