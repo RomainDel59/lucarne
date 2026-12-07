@@ -251,9 +251,14 @@ async function downloadAndPlay() {
 
 // Playback position --------------------------------------------------------
 
+// An unfinished video resumes this many seconds before where it was left, to pick up the thread.
+const RESUME_REWIND = 30
+
 function resume() {
 	const element = player.value
 	if (element && lastProgressSave > 0 && !data.value.video.history_completed && lastProgressSave < element.duration - 5) {
+		// Progress is measured from the new starting point, so the rewind itself is not saved as a move back.
+		lastProgressSave = Math.max(0, lastProgressSave - RESUME_REWIND)
 		element.currentTime = lastProgressSave
 	}
 }
