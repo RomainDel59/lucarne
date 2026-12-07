@@ -4,6 +4,7 @@ All notable changes to Lucarne are documented in this file.
 
 ## Unreleased
 
+- Add a button to copy the YouTube link of a channel, video or imported playlist, to share it.
 - Resume an unfinished video 30 seconds before where it was left, to pick up the thread.
 - Fix deleting a subscription, and the periodic cleanup of temporary media, failing with "Is a directory" when a video has a failed download.
 - Update dompurify, fast-xml-parser, follow-redirects, minimatch and vite in the web interface to address published security advisories.
