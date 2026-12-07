@@ -5,6 +5,7 @@ All notable changes to Lucarne are documented in this file.
 ## Unreleased
 
 - Fix deleting a subscription, and the periodic cleanup of temporary media, failing with "Is a directory" when a video has a failed download.
+- Update dompurify, fast-xml-parser, follow-redirects, minimatch and vite in the web interface to address published security advisories.
 
 ## 1.3.1
 
