@@ -5,7 +5,8 @@ WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY frontend/ ./
-RUN LUCARNE_STATIC_DIR=/out npm run build
+ARG LUCARNE_VERSION=0.0.0
+RUN LUCARNE_STATIC_DIR=/out LUCARNE_VERSION=$LUCARNE_VERSION npm run build
 
 FROM python:3.12-slim-bookworm AS builder
 
@@ -49,7 +50,10 @@ RUN set -eux; \
 
 FROM python:3.12-slim-bookworm
 
-ENV PYTHONUNBUFFERED=1 \
+# Given by the release workflow, which computes it from the tags.
+ARG LUCARNE_VERSION=0.0.0
+ENV LUCARNE_VERSION=$LUCARNE_VERSION \
+    PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     APP_HOST=0.0.0.0 \
     APP_PORT=23000
