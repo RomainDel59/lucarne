@@ -359,16 +359,21 @@ class Agent:
             if source_type == "channel"
             else self.repository.playlist(user_id, source_id)
         )
+        batch_size = int(self.repository.instance_settings()["batch_size"])
         data = self.youtube.discover(
-            str(source["source_url"]),
-            source_type,
-            1,
-            int(self.repository.instance_settings()["batch_size"]),
-            self.repository.metadata_language(),
+            str(source["source_url"]), source_type, 1, batch_size, self.repository.metadata_language()
         )
         self._update_source(user_id, source_type, source_id, data)
+        entries = list(data["entries"])
+        if source_type == "channel":
+            # The latest live events of the channel are looked for too. Only their identifiers are used, so the
+            # tab is read in English, the language its failures are read in.
+            live = self.youtube.discover(str(source["source_url"]), source_type, 1, batch_size, "en", tab="streams")
+            self._update_live_progress(user_id, source_id, live)
+            known_ids = {str(entry["id"]) for entry in entries}
+            entries.extend(entry for entry in live["entries"] if str(entry["id"]) not in known_ids)
         local_priority = self._local_source_priority(user_id, source_type, source_id)
-        for entry in data["entries"]:
+        for entry in entries:
             known = self.repository.video_by_youtube_id(user_id, str(entry["id"]))
             needs_playlist_link = False
             if source_type == "playlist" and known:
@@ -446,7 +451,8 @@ class Agent:
             if str(channel.get("external_id") or "").startswith("pending_"):
                 continue
             cap = channel["history_limit"] if channel["history_limit"] is not None else personal_limit
-            if channel["source_exhausted"] or (cap and channel["video_count"] >= cap):
+            exhausted = channel["source_exhausted"] and channel["live_exhausted"]
+            if exhausted or (cap and channel["video_count"] >= cap):
                 continue
             frontier = self.db.one(
                 """SELECT MIN(published_at) AS value FROM videos
@@ -493,9 +499,16 @@ class Agent:
         limit = min(limit, remaining) if cap else limit
         if limit <= 0:
             return
-        start = int(source["catalog_offset"]) + 1
         language = self.repository.metadata_language()
-        data = self.youtube.discover(str(source["source_url"]), source_type, start, limit, language)
+        # The history of a channel goes through its videos tab, then through the recordings of its live events.
+        live = source_type == "channel" and bool(source["source_exhausted"])
+        if live:
+            data = self.youtube.discover(
+                str(source["source_url"]), source_type, int(source["live_offset"]) + 1, limit, "en", tab="streams"
+            )
+        else:
+            start = int(source["catalog_offset"]) + 1
+            data = self.youtube.discover(str(source["source_url"]), source_type, start, limit, language)
         details, failures = self.youtube.inspect_batch([str(item["id"]) for item in data["entries"]], language)
         ranks = {str(item["id"]): item.get("rank") for item in data["entries"]}
         for metadata in details:
@@ -511,7 +524,10 @@ class Agent:
             playlist_id=int(source["id"]) if source_type == "playlist" else None,
             ranks=ranks,
         )
-        self._update_source(user_id, source_type, int(source["id"]), data)
+        if live:
+            self._update_live_progress(user_id, int(source["id"]), data)
+        else:
+            self._update_source(user_id, source_type, int(source["id"]), data)
 
     def _store_metadata(self, user_id: str, metadata: dict[str, Any], channel_id: int | None = None) -> dict[str, Any]:
         video = self.repository.store_video(user_id, metadata, channel_id)
@@ -593,6 +609,15 @@ class Agent:
                         user_id,
                     ),
                 )
+
+    def _update_live_progress(self, user_id: str, channel_id: int, data: dict[str, Any]) -> None:
+        """Record how far the live tab of a channel has been read, as `_update_source` does for its videos tab."""
+        with self.db.write() as connection:
+            connection.execute(
+                """UPDATE channels SET live_offset=MAX(live_offset,?),live_exhausted=?,updated_at=?
+                   WHERE id=? AND user_id=?""",
+                (int(data.get("next_offset") or 0), int(not data.get("has_more", False)), now(), channel_id, user_id),
+            )
 
     def _add_candidate(self, user_id: str, source_type: str, source_id: int, entry: dict[str, Any]) -> None:
         with self.db.write() as connection:

@@ -322,6 +322,8 @@ def test_a_database_without_the_metadata_language_is_upgraded(tmp_path: Path) ->
         connection.execute("ALTER TABLE videos DROP COLUMN skip_attempts")
         connection.execute("ALTER TABLE videos DROP COLUMN retry_at")
         connection.execute("ALTER TABLE instance_settings DROP COLUMN show_skipped_videos")
+        connection.execute("ALTER TABLE channels DROP COLUMN live_offset")
+        connection.execute("ALTER TABLE channels DROP COLUMN live_exhausted")
         connection.execute("UPDATE schema_meta SET version=2")
 
     database.initialize()
@@ -331,6 +333,24 @@ def test_a_database_without_the_metadata_language_is_upgraded(tmp_path: Path) ->
     assert repository.metadata_language() == "en"
     assert (database.one("SELECT version FROM schema_meta") or {})["version"] == SCHEMA_VERSION
 
+
+
+def test_a_database_of_version_6_reads_the_live_events_of_its_channels(tmp_path: Path) -> None:
+    database = Database(tmp_path / "old.db")
+    database.initialize()
+    repository = Repository(database)
+    channel = repository.create_channel("alice", "https://www.youtube.com/@alice/videos")
+    with database.write() as connection:
+        connection.execute("UPDATE channels SET source_exhausted=1")
+        connection.execute("ALTER TABLE channels DROP COLUMN live_offset")
+        connection.execute("ALTER TABLE channels DROP COLUMN live_exhausted")
+        connection.execute("UPDATE schema_meta SET version=6")
+
+    database.initialize()
+
+    upgraded = repository.channel("alice", int(channel["id"]))
+    assert (upgraded["live_offset"], upgraded["live_exhausted"]) == (0, 0)
+    assert (database.one("SELECT version FROM schema_meta") or {})["version"] == SCHEMA_VERSION
 
 def playlist_with_videos(repository: Repository, kind_url: str | None = None) -> tuple[dict, list[dict]]:
     playlist = repository.create_playlist("alice", "Mix", kind_url)

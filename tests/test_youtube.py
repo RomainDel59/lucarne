@@ -1,5 +1,6 @@
 """YouTube input boundary tests."""
 
+import json
 import subprocess
 from types import SimpleNamespace
 
@@ -288,3 +289,55 @@ def test_the_reason_kept_is_the_message_of_youtube_without_the_yt_dlp_prefix() -
     assert private["reason"] == "Private video"
     assert plain["reason"] == "Something odd"
 
+
+
+def test_a_channel_is_listed_one_tab_at_a_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    commands: list[list[str]] = []
+
+    def fake_run(command: list[str], **_: object) -> SimpleNamespace:
+        commands.append(command)
+        return SimpleNamespace(returncode=0, stdout='{"id": "UCchannel123", "entries": []}', stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    client = YouTubeClient()
+    client.discover("https://www.youtube.com/@example", "channel", 1, 5)
+    client.discover("https://www.youtube.com/@example/videos", "channel", 1, 5, tab="streams")
+
+    assert [command[-1] for command in commands] == [
+        "https://www.youtube.com/@example/videos",
+        "https://www.youtube.com/@example/streams",
+    ]
+
+
+def test_a_channel_without_live_tab_has_no_live_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    failing_yt_dlp(monkeypatch, {"en": "ERROR: [youtube:tab] @example: This channel does not have a streams tab"})
+
+    data = YouTubeClient().discover("https://www.youtube.com/@example/videos", "channel", 1, 5, tab="streams")
+
+    assert (data["entries"], data["has_more"]) == ([], False)
+
+
+def test_a_channel_without_videos_tab_is_still_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    failing_yt_dlp(monkeypatch, {"en": "ERROR: [youtube:tab] @example: This channel does not have a videos tab"})
+
+    with pytest.raises(LucarneError):
+        YouTubeClient().discover("https://www.youtube.com/@example/videos", "channel", 1, 5)
+
+
+@pytest.mark.parametrize("status", ["is_live", "post_live"])
+def test_a_live_event_that_is_not_over_is_read_again_later(monkeypatch: pytest.MonkeyPatch, status: str) -> None:
+    output = json.dumps({"id": "ko_T10wLv-E", "live_status": status})
+    monkeypatch.setattr(subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=0, stdout=output, stderr=""))
+
+    with pytest.raises(VideoUnavailableError) as caught:
+        YouTubeClient().inspect_video(URL)
+
+    failure = classify_failure("ko_T10wLv-E", caught.value)
+    assert (failure["known"], failure["temporary"]) == (True, True)
+
+
+def test_the_recording_of_a_live_event_is_read_normally(monkeypatch: pytest.MonkeyPatch) -> None:
+    output = '{"id": "ko_T10wLv-E", "live_status": "was_live"}'
+    monkeypatch.setattr(subprocess, "run", lambda *_, **__: SimpleNamespace(returncode=0, stdout=output, stderr=""))
+
+    assert YouTubeClient().inspect_video(URL)["id"] == "ko_T10wLv-E"

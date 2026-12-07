@@ -34,7 +34,7 @@ The image contains Python, FastAPI, `yt-dlp` with its EJS challenge solver, Deno
 ## Features
 
 - Chronological video pages showing two complete rows per page, with icon-only previous and next buttons
-- Channel subscriptions and YouTube or personal playlists, in paginated grids that can be sorted and filtered
+- Channel subscriptions, including the recordings of their live events, and YouTube or personal playlists, in paginated grids that can be sorted and filtered
 - Alphabetical catalogues and an automatic uncatalogued view; drag a subscription onto a catalogue of the navigation to add it, or onto the removal zone to take it out of the catalogue being viewed
 - Personal playlists in the order you choose: drag videos onto a playlist of the navigation to add them, and drag a tile before or after another to reorder them. Playlists imported from YouTube keep the order of YouTube
 - Buttons to open any channel, video or imported playlist on YouTube, or to copy its YouTube link to share it

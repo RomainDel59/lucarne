@@ -34,7 +34,7 @@ L'image contient Python, FastAPI, `yt-dlp` avec son résolveur de défis EJS, De
 ## Fonctionnalités
 
 - Pages de vidéos chronologiques affichant deux rangées complètes par page, avec des boutons précédent et suivant en icônes seules
-- Abonnements à des chaînes et playlists YouTube ou personnelles, en grilles paginées qui se trient et se filtrent
+- Abonnements à des chaînes, enregistrements de leurs directs compris, et playlists YouTube ou personnelles, en grilles paginées qui se trient et se filtrent
 - Catalogues classés par ordre alphabétique et vue automatique des vidéos sans catalogue ; glissez un abonnement sur un catalogue du menu pour l'y ajouter, ou sur la zone de retrait pour l'enlever du catalogue affiché
 - Playlists personnelles dans l'ordre de votre choix : glissez des vidéos sur une playlist du menu pour les y ajouter, et une tuile avant ou après une autre pour les réordonner. Les playlists importées de YouTube gardent l'ordre de YouTube
 - Boutons pour ouvrir sur YouTube n'importe quelle chaîne, vidéo ou playlist importée, ou pour copier son lien YouTube afin de le partager

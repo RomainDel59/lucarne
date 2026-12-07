@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 SCHEMA = """
@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS channels (
     history_limit INTEGER,
     catalog_offset INTEGER NOT NULL DEFAULT 0,
     source_exhausted INTEGER NOT NULL DEFAULT 0,
+    live_offset INTEGER NOT NULL DEFAULT 0,
+    live_exhausted INTEGER NOT NULL DEFAULT 0,
     sync_status TEXT NOT NULL DEFAULT 'pending',
     sync_error TEXT,
     synced_at INTEGER,
@@ -256,6 +258,11 @@ class Database:
                 if version == 5:
                     connection.execute("ALTER TABLE instance_settings ADD COLUMN show_skipped_videos INTEGER NOT NULL DEFAULT 0")
                     version = 6
+                if version == 6:
+                    # Progress in the live tab of a channel, read after its videos tab.
+                    connection.execute("ALTER TABLE channels ADD COLUMN live_offset INTEGER NOT NULL DEFAULT 0")
+                    connection.execute("ALTER TABLE channels ADD COLUMN live_exhausted INTEGER NOT NULL DEFAULT 0")
+                    version = 7
                 if version != SCHEMA_VERSION:
                     raise RuntimeError(f"Unsupported database schema version: {row['version']}")
                 if int(row["version"]) != SCHEMA_VERSION:
