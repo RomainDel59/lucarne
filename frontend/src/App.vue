@@ -114,6 +114,7 @@ import NcAppNavigationSearch from '@nextcloud/vue/components/NcAppNavigationSear
 import NcContent from '@nextcloud/vue/components/NcContent'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
+import { useIsMobile } from '@nextcloud/vue/composables/useIsMobile'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
@@ -140,7 +141,9 @@ const router = useRouter()
 
 const ready = ref(false)
 const failure = ref('')
-const catalogsOpen = ref(true)
+const isMobile = useIsMobile()
+// On a small screen the navigation covers the page, so the catalogues start folded to keep it short.
+const catalogsOpen = ref(!isMobile.value)
 const playlistsOpen = ref(false)
 const search = ref('')
 const dropTarget = ref('')

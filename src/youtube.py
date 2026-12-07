@@ -29,13 +29,19 @@ UNAVAILABLE_MARKERS = (
     "members-only content",
     "join this channel",
     "confirm your age",
-    # Premieres and live events that have not started: the video cannot be read yet.
+    # Premieres and live events that have not started, or that are not over: the video cannot be read yet.
     "premieres in",
     "premiere will begin",
     "this live event will begin",
+    "this live event is not over",
 )
 # Among them, those that go away by themselves: the video is announced and will be readable later.
-TEMPORARY_MARKERS = ("premieres in", "premiere will begin", "this live event will begin")
+TEMPORARY_MARKERS = ("premieres in", "premiere will begin", "this live event will begin", "this live event is not over")
+# A live event still running, or just ended and still processed by YouTube, has no complete recording yet.
+UNFINISHED_LIVE_STATUSES = ("is_live", "post_live")
+LIVE_NOT_OVER = "This live event is not over yet."
+# The tabs of a channel that list its videos: the uploaded videos, then the recordings of its live events.
+CHANNEL_TABS = ("videos", "streams")
 RELEASE_DELAY = re.compile(r"\bin (?:about |approximately )?(\d+|an?|one) (minute|hour|day|week|month)s?\b")
 # An announced start closer than this is looked at no sooner: the video is not readable at the very second.
 MINIMUM_RELEASE_DELAY = 300
@@ -127,6 +133,13 @@ def normalize_channel_url(value: str) -> str:
     return "https://www.youtube.com" + path
 
 
+def channel_tab_url(value: str, tab: str) -> str:
+    """The address of one tab of a channel, from the address of the channel."""
+    if tab not in CHANNEL_TABS:
+        raise LucarneError("Invalid channel tab.")
+    return normalize_channel_url(value).removesuffix("/videos") + f"/{tab}"
+
+
 def normalize_playlist_url(value: str) -> str:
     parsed = urlsplit(value.strip())
     values = parse_qs(parsed.query).get("list", [])
@@ -212,6 +225,8 @@ class YouTubeClient:
             raise LucarneError("yt-dlp returned invalid metadata.") from error
         if not isinstance(data, dict) or not data.get("id"):
             raise LucarneError("The video does not expose usable metadata.")
+        if data.get("live_status") in UNFINISHED_LIVE_STATUSES:
+            raise VideoUnavailableError(LIVE_NOT_OVER, LIVE_NOT_OVER)
         return data
 
     def _release_timestamp(self, url: str) -> int | None:
@@ -228,24 +243,31 @@ class YouTubeClient:
         return int(stamp) if data.get("live_status") == "is_upcoming" and isinstance(stamp, int | float) else None
 
     def discover(
-        self, value: str, source_type: str, start: int, count: int, language: str = "en"
+        self, value: str, source_type: str, start: int, count: int, language: str = "en", tab: str = "videos"
     ) -> dict[str, Any]:
+        """List `count` videos of a source from the `start`-th one. A channel is listed one tab at a time."""
         if not 1 <= count <= 50 or start < 1:
             raise LucarneError("Invalid catalogue range.")
-        url = normalize_channel_url(value) if source_type == "channel" else normalize_playlist_url(value)
+        url = channel_tab_url(value, tab) if source_type == "channel" else normalize_playlist_url(value)
         end = start + count
-        output = self.run(
-            [
-                "--no-warnings",
-                "--ignore-errors",
-                "--flat-playlist",
-                "--playlist-items",
-                f"{start}:{end}",
-                "--dump-single-json",
-                url,
-            ],
-            language=language,
-        )
+        try:
+            output = self.run(
+                [
+                    "--no-warnings",
+                    "--ignore-errors",
+                    "--flat-playlist",
+                    "--playlist-items",
+                    f"{start}:{end}",
+                    "--dump-single-json",
+                    url,
+                ],
+                language=language,
+            )
+        except YtDlpError as error:
+            # A channel that never streamed has no live tab: it simply has no live event to list.
+            if tab != "videos" and f"does not have a {tab} tab" in error.reason.lower():
+                return {"entries": [], "has_more": False, "next_offset": start - 1, "source_url": url}
+            raise
         try:
             data = json.loads(output)
         except json.JSONDecodeError as error:

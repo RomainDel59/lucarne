@@ -18,12 +18,14 @@ def test_manifest_declares_every_proxied_surface() -> None:
     assert routes["^/(js|css|img)/.*"] == "USER"
 
 
-def test_manifest_and_runtime_versions_match() -> None:
+def test_the_repository_leaves_the_version_to_the_release() -> None:
     root = ElementTree.parse(Path(__file__).parents[1] / "appinfo" / "info.xml").getroot()  # noqa: S314
 
+    # The release workflow sets the version in what it publishes; the repository keeps a development one.
     assert root.findtext("id") == "lucarne"
-    assert root.findtext("version") == __version__
-    assert root.findtext("./external-app/docker-install/image-tag") == __version__
+    assert root.findtext("version") == "0.0.0"
+    assert root.findtext("./external-app/docker-install/image-tag") == "latest"
+    assert __version__ == "0.0.0"
 
 
 def test_container_includes_the_youtube_challenge_runtime() -> None:

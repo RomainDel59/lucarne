@@ -95,7 +95,9 @@ def test_metadata_candidates_are_planned_in_configured_batches(
 
 
 class InitializationYouTube:
-    def discover(self, value: str, source_type: str, start: int, count: int, language: str) -> dict:
+    def discover(
+        self, value: str, source_type: str, start: int, count: int, language: str, tab: str = "videos"
+    ) -> dict:
         assert start == 1
         assert count == 1
         return {
@@ -225,7 +227,9 @@ UNKNOWN = {"id": "video_03", "reason": "Something odd", "known": False, "tempora
 class FlakyYouTube:
     """Five videos of a channel: the second is private and the fourth fails for an unknown reason."""
 
-    def discover(self, value: str, source_type: str, start: int, count: int, language: str) -> dict:
+    def discover(
+        self, value: str, source_type: str, start: int, count: int, language: str, tab: str = "videos"
+    ) -> dict:
         return {
             "id": "UCchannel123",
             "channel": "Example channel",
@@ -401,3 +405,75 @@ def test_a_channel_whose_first_video_cannot_be_read_is_still_subscribed(
     assert repository.videos("alice", channel_id=channel["id"])["total"] == 0
     assert hidden_rows(database) == [("video_01", 1, False)]
 
+
+class LiveTabYouTube:
+    """A channel with two uploaded videos and two recorded live events, one of them still running."""
+
+    def __init__(self) -> None:
+        self.requests: list[tuple[str, int, str]] = []
+
+    def discover(
+        self, value: str, source_type: str, start: int, count: int, language: str, tab: str = "videos"
+    ) -> dict:
+        self.requests.append((tab, start, language))
+        ids = ["upload_001", "upload_002"] if tab == "videos" else ["livenow_01", "recorded_1"]
+        entries = [{"id": video_id, "timestamp": 0, "rank": start + index} for index, video_id in enumerate(ids)]
+        return {
+            "id": "UCchannel123",
+            "channel": "Example channel",
+            "entries": entries,
+            "has_more": False,
+            "next_offset": start - 1 + len(entries),
+            "source_url": value,
+            "image_url": None,
+        }
+
+    def inspect_batch(self, video_ids: list[str], language: str) -> tuple[list[dict], list[dict]]:
+        running = {"id": "livenow_01", "reason": "This live event is not over yet.", "known": True, "temporary": True, "retry_after": None}
+        details = [
+            {
+                "id": video_id,
+                "title": f"Title {video_id}",
+                "channel": "Example channel",
+                "channel_id": "UCchannel123",
+                "upload_date": "20260928",
+                "duration": 10,
+            }
+            for video_id in video_ids
+            if video_id != "livenow_01"
+        ]
+        return details, [running] if "livenow_01" in video_ids else []
+
+
+def test_the_discovery_of_a_channel_also_looks_at_its_live_events(
+    database: Database, repository: Repository, tmp_path: Path
+) -> None:
+    channel = repository.create_channel("alice", "https://www.youtube.com/@example/videos")
+    agent = make_agent(database, repository, tmp_path)
+    agent.youtube = LiveTabYouTube()
+
+    agent._discover_source("alice", "channel", int(channel["id"]))
+
+    candidates = database.all("SELECT youtube_id FROM candidates WHERE source_id=? ORDER BY youtube_id", (channel["id"],))
+    assert [row["youtube_id"] for row in candidates] == ["livenow_01", "recorded_1", "upload_001", "upload_002"]
+    assert ("streams", 1, "en") in agent.youtube.requests
+    updated = repository.channel("alice", int(channel["id"]))
+    assert (updated["live_offset"], updated["live_exhausted"]) == (2, 1)
+
+
+def test_the_history_of_a_channel_reads_its_live_events_once_its_videos_are_read(
+    database: Database, repository: Repository, tmp_path: Path
+) -> None:
+    channel = repository.create_channel("alice", "https://www.youtube.com/@example/videos")
+    agent = make_agent(database, repository, tmp_path)
+    agent.youtube = LiveTabYouTube()
+
+    agent._history("alice", "channel", int(channel["id"]), 5)
+    assert agent._history_source("alice") is not None
+    agent._history("alice", "channel", int(channel["id"]), 5)
+
+    assert [request[0] for request in agent.youtube.requests] == ["videos", "streams"]
+    visible = repository.videos("alice", channel_id=channel["id"])
+    assert sorted(item["youtube_id"] for item in visible["items"]) == ["recorded_1", "upload_001", "upload_002"]
+    assert hidden_rows(database) == [("livenow_01", 1, True)]
+    assert agent._history_source("alice") is None

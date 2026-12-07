@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from nc_py_api import AsyncNextcloudApp
 from nc_py_api.ex_app import AppAPIAuthMiddleware, anc_app, run_app, set_handlers
 
+from . import __version__
 from .agent import Agent
 from .config import settings
 from .database import Database
@@ -79,7 +80,7 @@ async def lifespan(app: FastAPI):
     media.stop()
 
 
-APP = FastAPI(title="Lucarne", version="1.3.1", lifespan=lifespan, docs_url=None, redoc_url=None)
+APP = FastAPI(title="Lucarne", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
 APP.add_middleware(AppAPIAuthMiddleware)
 for static_directory in ("js", "css", "img"):
     APP.mount(

@@ -25,7 +25,7 @@ pip install -r requirements-dev.txt
 Run before opening a pull request:
 
 ```sh
-ruff check src tests
+ruff check src tests .github/scripts
 pytest
 (cd frontend && npm ci && npm run build)
 docker build --pull -t lucarne:test .
@@ -54,14 +54,12 @@ When adding a language:
 
 ## Releasing
 
-For each release:
+Every pull request merged into `master` publishes a release; `master` accepts no other push. The release workflow commits nothing: it tags the merge commit and fills the version in what it publishes.
 
-1. Set the new version everywhere it appears: `appinfo/info.xml` (`version` and `image-tag`), `pyproject.toml`, `src/__init__.py`, `src/main.py`, `frontend/package.json`, `frontend/package-lock.json`, and `frontend/vite.config.js`.
-2. Update the version in the installation command of `README.md` and its translations.
-3. Add the release to `CHANGELOG.md`.
-4. Merge, then push the tag `v<version>`. The workflow publishes the container image.
-
-Lucarne is not published in the Nextcloud App Store yet. The store follows the [publishing procedure of the Nextcloud developer manual](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/publishing.html): a signing certificate for the app ID is requested once through the `nextcloud/app-certificate-requests` repository, and each release is an archive (a single top-level `lucarne` folder containing `appinfo/info.xml`) that is signed and uploaded once the container image exists.
+- **Version**: computed from the last tag. Label the pull request `major` or `minor` to choose the bump; without a label, it is a patch. The repository never holds the version: `appinfo/info.xml`, `pyproject.toml` and `frontend/package.json` keep `0.0.0`, and the image receives the real one when it is built.
+- **Release notes**: the pull request description, written for the people who use Lucarne, following the pull request template. Empty sections and the comments of the template are left out.
+- **What is published**: the container image (`<version>`, `<major>.<minor>` and `latest`), then a GitHub release holding the notes, the `info.xml` of the version, and the App Store archive `lucarne-<version>.tar.gz`. That archive has a single top-level `lucarne` folder with `appinfo/info.xml` and a `CHANGELOG.md` made of the release notes, which the store shows for the version.
+- **Nextcloud App Store**: a last job signs the archive with the key of the app certificate and publishes it through the [App Store API](https://nextcloudappstore.readthedocs.io/en/latest/api/restapi.html#publish-a-new-app-release). It runs in the `appstore` environment, which only `master` may use and which holds the secrets `APPSTORE_SIGNING_KEY` (the private key of the certificate) and `APPSTORE_TOKEN` (the App Store API token of the app owner). If it fails, it can be run again from the Actions tab once the cause is fixed.
 
 ## Try Lucarne in a local Nextcloud
 
@@ -87,7 +85,7 @@ docker compose -f dev/docker-compose.yml exec -u www-data nextcloud php occ \
 
 With Git Bash on Windows, prefix these commands with `MSYS_NO_PATHCONV=1` so `/lucarne/info.xml` is not rewritten into a Windows path.
 
-Open <http://localhost:8080> and sign in as `admin` with password `admin`. Lucarne appears in the top menu. The installed image is the one referenced by `appinfo/info.xml`, so it is the published release rather than your working tree.
+Open <http://localhost:8080> and sign in as `admin` with password `admin`. Lucarne appears in the top menu. The installed image is the `latest` one referenced by `appinfo/info.xml`, so it is the last published release rather than your working tree.
 
 Remove everything, including volumes and the application container, when finished:
 

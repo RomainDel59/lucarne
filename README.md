@@ -1,5 +1,3 @@
-🇬🇧 **English** | [🇫🇷 Français](docs/translations/README.fr.md)
-
 # Lucarne
 
 Lucarne is a focused, private YouTube library for Nextcloud. It follows channels, imports playlists, organizes subscriptions into catalogues, and plays media from a calm interface without requiring a YouTube account.
@@ -18,10 +16,10 @@ Lucarne is a Nextcloud AppAPI external application. Its API, catalogue agent, me
 
 ## Installation
 
-Register the latest release (v1.3.1) with AppAPI, using the `appinfo/info.xml` of its tag. Replace `<daemon>` with the name of your HaRP deploy daemon:
+Register the latest release with AppAPI, using the `info.xml` attached to it. Replace `<daemon>` with the name of your HaRP deploy daemon:
 
 ```sh
-php occ app_api:app:register lucarne <daemon> --info-xml https://raw.githubusercontent.com/RomainDel59/lucarne/v1.3.1/appinfo/info.xml --wait-finish
+php occ app_api:app:register lucarne <daemon> --info-xml https://github.com/RomainDel59/lucarne/releases/latest/download/info.xml --wait-finish
 ```
 
 AppAPI then pulls and starts the matching container image automatically.
@@ -34,10 +32,10 @@ The image contains Python, FastAPI, `yt-dlp` with its EJS challenge solver, Deno
 ## Features
 
 - Chronological video pages showing two complete rows per page, with icon-only previous and next buttons
-- Channel subscriptions and YouTube or personal playlists, in paginated grids that can be sorted and filtered
+- Channel subscriptions, including the recordings of their live events, and YouTube or personal playlists, in paginated grids that can be sorted and filtered
 - Alphabetical catalogues and an automatic uncatalogued view; drag a subscription onto a catalogue of the navigation to add it, or onto the removal zone to take it out of the catalogue being viewed
 - Personal playlists in the order you choose: drag videos onto a playlist of the navigation to add them, and drag a tile before or after another to reorder them. Playlists imported from YouTube keep the order of YouTube
-- Link to open any channel, video or imported playlist on YouTube
+- Buttons to open any channel, video or imported playlist on YouTube, or to copy its YouTube link to share it
 - Per-user playback quality (video up to 1080p, audio from 64 to 256 kbps), audio mode, history depth, and catalogue membership
 - Immediate download-and-play with HTTP range support
 - Sliding temporary-media retention and optional offline retention
@@ -46,6 +44,10 @@ The image contains Python, FastAPI, `yt-dlp` with its EJS challenge solver, Deno
 - Interface language and date formats follow each user's Nextcloud settings; the language of YouTube titles and descriptions is an administrator setting
 - English source language and bundled French localization
 - Multi-user isolation from the first stored record
+
+## Control from an AI assistant (MCP)
+
+The [Nextcloud MCP Server](https://github.com/cbcoutinho/nextcloud-mcp-server) provides tools to control Lucarne from an MCP-compatible AI assistant, as the connected Nextcloud user: list subscriptions, catalogues and playlists, subscribe to a channel, manage catalogues and their channels, and manage playlists and add videos to them. Reading requires the `lucarne.read` scope, changes the `lucarne.write` scope.
 
 ## Data layout
 
