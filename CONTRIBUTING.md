@@ -54,12 +54,12 @@ When adding a language:
 
 ## Releasing
 
-Every pull request merged into `master` publishes a release; pushing directly to `master` publishes nothing. The release workflow commits nothing: it tags the merge commit and fills the version in what it publishes.
+Every pull request merged into `master` publishes a release; `master` accepts no other push. The release workflow commits nothing: it tags the merge commit and fills the version in what it publishes.
 
 - **Version**: computed from the last tag. Label the pull request `major` or `minor` to choose the bump; without a label, it is a patch. The repository never holds the version: `appinfo/info.xml`, `pyproject.toml` and `frontend/package.json` keep `0.0.0`, and the image receives the real one when it is built.
 - **Release notes**: the pull request description, written for the people who use Lucarne, following the pull request template. Empty sections and the comments of the template are left out.
 - **What is published**: the container image (`<version>`, `<major>.<minor>` and `latest`), then a GitHub release holding the notes, the `info.xml` of the version, and the App Store archive `lucarne-<version>.tar.gz`. That archive has a single top-level `lucarne` folder with `appinfo/info.xml` and a `CHANGELOG.md` made of the release notes, which the store shows for the version.
-- **Nextcloud App Store**: the archive is signed with the key of the app certificate and uploaded by hand, following the [publishing procedure of the Nextcloud developer manual](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/publishing.html).
+- **Nextcloud App Store**: a last job signs the archive with the key of the app certificate and publishes it through the [App Store API](https://nextcloudappstore.readthedocs.io/en/latest/api/restapi.html#publish-a-new-app-release). It runs in the `appstore` environment, which only `master` may use and which holds the secrets `APPSTORE_SIGNING_KEY` (the private key of the certificate) and `APPSTORE_TOKEN` (the App Store API token of the app owner). If it fails, it can be run again from the Actions tab once the cause is fixed.
 
 ## Try Lucarne in a local Nextcloud
 

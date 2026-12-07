@@ -3,36 +3,59 @@ name: Release
 # Each pull request merged into master publishes a release, without any commit: the tag is put on the merge
 # commit, and the version is filled in what is published, never in the repository.
 # Its version comes from the pull request labels, its notes from the pull request description.
+# It runs on the push made by the merge, since master accepts no other push: the job that sends the release to
+# the App Store needs the appstore environment, which only master may use.
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches: [master]
 
-permissions:
-  contents: write
-  packages: write
+concurrency:
+  group: release
 
 env:
   IMAGE: ghcr.io/romaindel59/lucarne
 
 jobs:
   release:
-    if: github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      - name: Find the merged pull request
+        id: pull_request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          query='[.[] | select(.merged_at != null and .merge_commit_sha == $sha)][0]'
+          for attempt in 1 2 3 4 5; do
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" > pulls.json
+            pull=$(jq --arg sha "$GITHUB_SHA" "$query" pulls.json)
+            [ "$pull" != null ] && break
+            sleep 10
+          done
+          if [ "$pull" = null ]; then
+            echo "::error::No merged pull request for $GITHUB_SHA."
+            exit 1
+          fi
+          printf '%s' "$pull" | jq -r '.body // ""' > description.md
+          echo "labels=$(printf '%s' "$pull" | jq -r '[.labels[].name] | join(" ")')" >> "$GITHUB_OUTPUT"
+
       - name: Compute version
         id: version
         env:
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          LABELS: ${{ steps.pull_request.outputs.labels }}
         run: |
           last=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
           version=$(python .github/scripts/release.py version "$last" $LABELS)
@@ -41,9 +64,8 @@ jobs:
 
       - name: Write the release notes, the manifest and the App Store package
         env:
-          NOTES: ${{ github.event.pull_request.body }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: printf '%s' "$NOTES" | python .github/scripts/release.py package "$VERSION" release
+        run: python .github/scripts/release.py package "$VERSION" release < description.md
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -68,14 +90,48 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # The release is published last, once its image exists: AppAPI installs the image its manifest names.
+      # The release is published once its image exists: AppAPI installs the image its manifest names.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
-          SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: |
           gh release create "v$VERSION" release/info.xml "release/lucarne-$VERSION.tar.gz" \
-            --target "$SHA" \
+            --target "$GITHUB_SHA" \
             --title "$VERSION" \
             --notes-file release/notes.md
+
+  # Kept apart so that only this job, which runs no third-party action, can read the signing key.
+  appstore:
+    needs: release
+    runs-on: ubuntu-latest
+    environment: appstore
+    permissions:
+      contents: read
+    steps:
+      - name: Sign the package and publish it in the Nextcloud App Store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          SIGNING_KEY: ${{ secrets.APPSTORE_SIGNING_KEY }}
+          APPSTORE_TOKEN: ${{ secrets.APPSTORE_TOKEN }}
+        run: |
+          package="lucarne-$VERSION.tar.gz"
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$package"
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SIGNING_KEY" > "$key"
+          signature=$(openssl dgst -sha512 -sign "$key" "$package" | openssl base64 -A)
+          jq -n \
+            --arg download "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$package" \
+            --arg signature "$signature" \
+            '{download: $download, signature: $signature}' > request.json
+          status=$(curl -sS -o response.json -w '%{http_code}' -X POST https://apps.nextcloud.com/api/v1/apps/releases \
+            -H "Authorization: Token $APPSTORE_TOKEN" -H "Content-Type: application/json" --data @request.json)
+          cat response.json
+          echo
+          # 201 when the release is created, 200 when it was already there and is updated.
+          if [ "$status" != 200 ] && [ "$status" != 201 ]; then
+            echo "::error::The App Store answered $status."
+            exit 1
+          fi
