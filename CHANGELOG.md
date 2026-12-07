@@ -2,6 +2,10 @@
 
 All notable changes to Lucarne are documented in this file.
 
+## Unreleased
+
+- Fix deleting a subscription, and the periodic cleanup of temporary media, failing with "Is a directory" when a video has a failed download.
+
 ## 1.3.1
 
 - Read the reason of every YouTube failure in English, whatever the language chosen for titles, so private, removed, members-only, age-restricted and not yet released videos are recognized the same way.
