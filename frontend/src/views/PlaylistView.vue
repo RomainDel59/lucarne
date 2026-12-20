@@ -3,30 +3,26 @@
 		<div ref="pageElement" class="lucarne-page">
 			<PageHeader :title="title">
 				<template v-if="data">
-					<NcButton v-if="data.videos.total" variant="primary" @click="playAll">
+					<HeaderButton v-if="data.videos.total" variant="primary" :label="t('Play all')" @click="playAll">
 						<template #icon>
 							<PlayIcon :size="20" />
 						</template>
-						{{ t('Play all') }}
-					</NcButton>
-					<NcButton variant="secondary" @click="editing = true">
+					</HeaderButton>
+					<HeaderButton variant="secondary" :label="t('Settings')" @click="editing = true">
 						<template #icon>
 							<CogIcon :size="20" />
 						</template>
-						{{ t('Settings') }}
-					</NcButton>
-					<NcButton v-if="!imported" variant="secondary" @click="adding = true">
+					</HeaderButton>
+					<HeaderButton v-if="!imported" variant="secondary" :label="t('Add')" @click="adding = true">
 						<template #icon>
 							<PlusIcon :size="20" />
 						</template>
-						{{ t('Add') }}
-					</NcButton>
-					<NcButton variant="error" @click="deletePlaylist">
+					</HeaderButton>
+					<HeaderButton variant="error" :label="t('Delete')" @click="deletePlaylist">
 						<template #icon>
 							<DeleteIcon :size="20" />
 						</template>
-						{{ t('Delete') }}
-					</NcButton>
+					</HeaderButton>
 					<YoutubeLink v-if="imported" :url="data.playlist.source_url" />
 				</template>
 			</PageHeader>
@@ -77,7 +73,6 @@
 </template>
 
 <script setup>
-import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, ref } from 'vue'
@@ -89,6 +84,7 @@ import PlayIcon from 'vue-material-design-icons/Play.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import VideoOutlineIcon from 'vue-material-design-icons/VideoOutline.vue'
 import { request, send } from '../api.js'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Pagination from '../components/Pagination.vue'
 import PlaybackDialog from '../components/PlaybackDialog.vue'

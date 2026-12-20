@@ -1,31 +1,27 @@
 <template>
 	<div class="lucarne-page">
 		<PageHeader :title="data ? data.video.title : ''">
-			<NcButton variant="tertiary" @click="goBack">
+			<HeaderButton variant="tertiary" :label="t('Back')" @click="goBack">
 				<template #icon>
 					<ArrowLeftIcon :size="20" />
 				</template>
-				{{ t('Back') }}
-			</NcButton>
+			</HeaderButton>
 			<template v-if="data">
-				<NcButton variant="secondary" @click="editing = true">
+				<HeaderButton variant="secondary" :label="t('Settings')" @click="editing = true">
 					<template #icon>
 						<CogIcon :size="20" />
 					</template>
-					{{ t('Settings') }}
-				</NcButton>
-				<NcButton v-if="data.video.availability === 'skipped'" variant="secondary" @click="retryVideo">
+				</HeaderButton>
+				<HeaderButton v-if="data.video.availability === 'skipped'" variant="secondary" :label="t('Retry')" @click="retryVideo">
 					<template #icon>
 						<RefreshIcon :size="20" />
 					</template>
-					{{ t('Retry') }}
-				</NcButton>
-				<NcButton variant="error" @click="deleteVideo">
+				</HeaderButton>
+				<HeaderButton variant="error" :label="t('Delete')" @click="deleteVideo">
 					<template #icon>
 						<DeleteIcon :size="20" />
 					</template>
-					{{ t('Delete') }}
-				</NcButton>
+				</HeaderButton>
 				<YoutubeLink :url="data.video.webpage_url" />
 			</template>
 		</PageHeader>
@@ -138,6 +134,7 @@ import PlayIcon from 'vue-material-design-icons/Play.vue'
 import RefreshIcon from 'vue-material-design-icons/Refresh.vue'
 import VideoOutlineIcon from 'vue-material-design-icons/VideoOutline.vue'
 import { apiUrl, request, send } from '../api.js'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import PlaybackDialog from '../components/PlaybackDialog.vue'
 import SelectField from '../components/SelectField.vue'

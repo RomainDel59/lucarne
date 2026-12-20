@@ -1,12 +1,11 @@
 <template>
 	<div ref="pageElement" class="lucarne-page">
 		<PageHeader :title="t('History')">
-			<NcButton v-if="data && data.items.length" variant="error" @click="clear">
+			<HeaderButton v-if="data && data.items.length" variant="error" :label="t('Clear')" @click="clear">
 				<template #icon>
 					<DeleteIcon :size="20" />
 				</template>
-				{{ t('Clear') }}
-			</NcButton>
+			</HeaderButton>
 		</PageHeader>
 		<NcLoadingIcon v-if="loading && !data" :size="44" />
 		<NcEmptyContent v-else-if="error" :name="t('Something went wrong')" :description="error.message">
@@ -29,7 +28,6 @@
 </template>
 
 <script setup>
-import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { ref } from 'vue'
@@ -38,6 +36,7 @@ import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import HistoryIcon from 'vue-material-design-icons/History.vue'
 import { request, send } from '../api.js'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Pagination from '../components/Pagination.vue'
 import VideoGrid from '../components/VideoGrid.vue'

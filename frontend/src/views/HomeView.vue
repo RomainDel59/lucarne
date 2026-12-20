@@ -1,12 +1,11 @@
 <template>
 	<div ref="pageElement" class="lucarne-page">
 		<PageHeader :title="title">
-			<NcButton v-if="route.name === 'home'" variant="primary" @click="adding = true">
+			<HeaderButton v-if="route.name === 'home'" variant="primary" :label="t('Add')" @click="adding = true">
 				<template #icon>
 					<PlusIcon :size="20" />
 				</template>
-				{{ t('Add') }}
-			</NcButton>
+			</HeaderButton>
 		</PageHeader>
 		<NcLoadingIcon v-if="loading && !data" :size="44" />
 		<NcEmptyContent v-else-if="error" :name="t('Something went wrong')" :description="error.message">
@@ -53,6 +52,7 @@ import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import VideoOutlineIcon from 'vue-material-design-icons/VideoOutline.vue'
 import { request, send } from '../api.js'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Pagination from '../components/Pagination.vue'
 import UrlDialog from '../components/UrlDialog.vue'
