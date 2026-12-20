@@ -404,6 +404,21 @@ def test_a_youtube_playlist_follows_the_rank_given_by_youtube(repository: Reposi
     assert playlist_order(repository, playlist["id"])[0] in {"video_01", "video_03"}
 
 
+def test_the_next_video_follows_the_playlist_order_and_passes_over_unreadable_ones(repository: Repository) -> None:
+    playlist, videos = playlist_with_videos(repository)
+    for video in (videos[2], videos[0], videos[3]):
+        repository.attach_video("alice", playlist["id"], video["id"])
+    skipped = repository.record_unreadable_video("alice", unreadable("video_bad1"), None, "Alice")
+    repository.attach_video("alice", playlist["id"], skipped["id"])
+    repository.move_playlist_video("alice", playlist["id"], skipped["id"], videos[2]["id"], after=True)
+
+    assert repository.next_playlist_video("alice", playlist["id"], videos[2]["id"]) == {"id": videos[0]["id"], "title": "Video 0"}
+    assert repository.next_playlist_video("alice", playlist["id"], videos[0]["id"])["id"] == videos[3]["id"]
+    assert repository.next_playlist_video("alice", playlist["id"], videos[3]["id"]) is None
+    assert repository.next_playlist_video("alice", playlist["id"], videos[1]["id"]) is None
+    assert repository.next_playlist_video("bob", playlist["id"], videos[2]["id"]) is None
+
+
 def unreadable(identifier: str, **values: object) -> dict:
     return {"id": identifier, "reason": "Private video", "known": True, "temporary": False, "retry_after": None, **values}
 

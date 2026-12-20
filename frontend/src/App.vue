@@ -275,13 +275,20 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
 	padding-top: 0 !important;
 }
 
-/* Shared page frame: only the spacing needed around the Nextcloud components. */
+/* Shared page frame: the same spacing on both sides, narrower on a small screen.
+   Only the page header leaves room for the navigation toggle, which Nextcloud draws over the top left corner. */
 .lucarne-page {
+	--lucarne-page-gutter: calc(var(--default-grid-baseline) * 4);
 	box-sizing: border-box;
 	height: 100%;
 	overflow-y: auto;
-	padding: calc(var(--default-grid-baseline) * 2) calc(var(--default-grid-baseline) * 4) calc(var(--default-grid-baseline) * 8);
-	padding-inline-start: calc(var(--default-clickable-area) + var(--default-grid-baseline) * 4);
+	padding: calc(var(--default-grid-baseline) * 2) var(--lucarne-page-gutter) calc(var(--default-grid-baseline) * 8);
+}
+
+@media only screen and (max-width: 1023px) {
+	.lucarne-page {
+		--lucarne-page-gutter: calc(var(--default-grid-baseline) * 3);
+	}
 }
 
 .lucarne-loading {

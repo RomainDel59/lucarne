@@ -3,25 +3,22 @@
 		<PageHeader :title="title">
 			<template v-if="data">
 				<template v-if="data.channel.subscribed">
-					<NcButton variant="secondary" @click="editing = true">
+					<HeaderButton variant="secondary" :label="t('Settings')" @click="editing = true">
 						<template #icon>
 							<CogIcon :size="20" />
 						</template>
-						{{ t('Settings') }}
-					</NcButton>
-					<NcButton variant="error" @click="unsubscribe">
+					</HeaderButton>
+					<HeaderButton variant="error" :label="t('Unsubscribe')" @click="unsubscribe">
 						<template #icon>
 							<DeleteIcon :size="20" />
 						</template>
-						{{ t('Unsubscribe') }}
-					</NcButton>
+					</HeaderButton>
 				</template>
-				<NcButton v-else variant="primary" @click="subscribe">
+				<HeaderButton v-else variant="primary" :label="t('Subscribe')" @click="subscribe">
 					<template #icon>
 						<PlusIcon :size="20" />
 					</template>
-					{{ t('Subscribe') }}
-				</NcButton>
+				</HeaderButton>
 				<YoutubeLink :url="data.channel.source_url" />
 			</template>
 		</PageHeader>
@@ -55,7 +52,6 @@
 </template>
 
 <script setup>
-import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, ref } from 'vue'
@@ -66,6 +62,7 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import VideoOutlineIcon from 'vue-material-design-icons/VideoOutline.vue'
 import { request, send } from '../api.js'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Pagination from '../components/Pagination.vue'
 import PlaybackDialog from '../components/PlaybackDialog.vue'

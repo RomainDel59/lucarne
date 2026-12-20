@@ -4,12 +4,11 @@
 			<PageHeader :title="t('Subscriptions')">
 				<ToolbarMenu v-model="catalog" :options="catalogOptions" :label="t('Catalogue')" :icon="FilterVariantIcon" />
 					<ToolbarMenu v-model="sort" :options="sortOptions" :label="t('Sort')" :icon="SortIcon" />
-				<NcButton variant="primary" @click="adding = true">
+				<HeaderButton variant="primary" :label="t('Add')" @click="adding = true">
 					<template #icon>
 						<PlusIcon :size="20" />
 					</template>
-					{{ t('Add') }}
-				</NcButton>
+				</HeaderButton>
 			</PageHeader>
 			<NcLoadingIcon v-if="loading && !data" :size="44" />
 			<NcEmptyContent v-else-if="error" :name="t('Something went wrong')" :description="error.message">
@@ -42,7 +41,6 @@
 </template>
 
 <script setup>
-import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, ref, watch } from 'vue'
@@ -59,6 +57,7 @@ import SortIcon from 'vue-material-design-icons/Sort.vue'
 import YoutubeSubscriptionIcon from 'vue-material-design-icons/YoutubeSubscription.vue'
 import { request, send } from '../api.js'
 import EntityGrid from '../components/EntityGrid.vue'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import RemoveDropZone from '../components/RemoveDropZone.vue'
 import ToolbarMenu from '../components/ToolbarMenu.vue'

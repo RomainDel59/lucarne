@@ -274,6 +274,13 @@ async def get_video(
             parent = repository.playlist(uid, playlist_id)
         except NotFoundError:
             parent = {}
+        if parent:
+            # The video is watched from this playlist: say which one comes next, to play the playlist on.
+            result["playlist"] = {
+                "id": parent["id"],
+                "title": parent["title"],
+                "next": repository.next_playlist_video(uid, playlist_id, video_id),
+            }
     if not parent and video.get("channel_id"):
         try:
             parent = repository.channel(uid, int(video["channel_id"]))

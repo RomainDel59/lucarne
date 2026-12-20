@@ -3,24 +3,26 @@
 		<div ref="pageElement" class="lucarne-page">
 			<PageHeader :title="title">
 				<template v-if="data">
-					<NcButton variant="secondary" @click="editing = true">
+					<HeaderButton v-if="data.videos.total" variant="primary" :label="t('Play all')" @click="playAll">
+						<template #icon>
+							<PlayIcon :size="20" />
+						</template>
+					</HeaderButton>
+					<HeaderButton variant="secondary" :label="t('Settings')" @click="editing = true">
 						<template #icon>
 							<CogIcon :size="20" />
 						</template>
-						{{ t('Settings') }}
-					</NcButton>
-					<NcButton v-if="!imported" variant="secondary" @click="adding = true">
+					</HeaderButton>
+					<HeaderButton v-if="!imported" variant="secondary" :label="t('Add')" @click="adding = true">
 						<template #icon>
 							<PlusIcon :size="20" />
 						</template>
-						{{ t('Add') }}
-					</NcButton>
-					<NcButton variant="error" @click="deletePlaylist">
+					</HeaderButton>
+					<HeaderButton variant="error" :label="t('Delete')" @click="deletePlaylist">
 						<template #icon>
 							<DeleteIcon :size="20" />
 						</template>
-						{{ t('Delete') }}
-					</NcButton>
+					</HeaderButton>
 					<YoutubeLink v-if="imported" :url="data.playlist.source_url" />
 				</template>
 			</PageHeader>
@@ -71,7 +73,6 @@
 </template>
 
 <script setup>
-import NcButton from '@nextcloud/vue/components/NcButton'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import { computed, ref } from 'vue'
@@ -79,9 +80,11 @@ import { useRoute, useRouter } from 'vue-router'
 import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
 import CogIcon from 'vue-material-design-icons/Cog.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import PlayIcon from 'vue-material-design-icons/Play.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import VideoOutlineIcon from 'vue-material-design-icons/VideoOutline.vue'
 import { request, send } from '../api.js'
+import HeaderButton from '../components/HeaderButton.vue'
 import PageHeader from '../components/PageHeader.vue'
 import Pagination from '../components/Pagination.vue'
 import PlaybackDialog from '../components/PlaybackDialog.vue'
@@ -125,6 +128,18 @@ const title = computed(() => (data.value ? entityTitle(data.value.playlist, 'pla
 const removeLabel = computed(() => t('Remove from "{playlist}"', { playlist: title.value }))
 const imported = computed(() => data.value?.playlist.kind === 'youtube')
 const pending = computed(() => data.value?.videos.pending_jobs || [])
+
+// Play the playlist from its first video, each video starting the next one when it ends.
+async function playAll() {
+	try {
+		const first = await request(`api/catalog?playlist_id=${data.value.playlist.id}&page=1&page_size=1`)
+		if (first.items.length) {
+			router.push({ name: 'video', params: { id: first.items[0].id }, query: { playlistId: data.value.playlist.id, autoplay: '1' } })
+		}
+	} catch (failure) {
+		notifyError(failure)
+	}
+}
 
 async function addVideo(url) {
 	try {
