@@ -48,7 +48,7 @@
 						@loadedmetadata="resume"
 						@timeupdate="scheduleProgress"
 						@pause="saveProgress(true)"
-						@ended="saveProgress(true)" />
+						@ended="ended" />
 					<video
 						v-else
 						ref="player"
@@ -61,7 +61,7 @@
 						@loadedmetadata="resume"
 						@timeupdate="scheduleProgress"
 						@pause="saveProgress(true)"
-						@ended="saveProgress(true)" />
+						@ended="ended" />
 				</template>
 				<template v-else>
 					<img v-if="thumbnail" class="lucarne-player-shell__poster" :src="thumbnail" alt="">
@@ -94,6 +94,12 @@
 					<NcCheckboxRadioSwitch type="switch" :model-value="retained" @update:model-value="setRetention">
 						{{ t('Keep offline') }}
 					</NcCheckboxRadioSwitch>
+				</div>
+				<div v-if="data.video.playlist" class="lucarne-video-toolbar__autoplay">
+					<NcCheckboxRadioSwitch type="switch" :model-value="autoplay" @update:model-value="setAutoplay">
+						{{ t('Autoplay') }}
+					</NcCheckboxRadioSwitch>
+					<span v-if="autoplay" class="lucarne-video-toolbar__next" :title="nextText">{{ nextText }}</span>
 				</div>
 				<SelectField
 					v-model="playlistChoice"
@@ -157,6 +163,8 @@ const playlistChoice = ref('none')
 const includedPlaylists = ref([])
 
 const playlistId = computed(() => (route.query.playlistId ? Number(route.query.playlistId) : null))
+// Off unless asked for: then each video of the playlist starts the next one when it ends.
+const autoplay = computed(() => Boolean(playlistId.value) && route.query.autoplay === '1')
 
 const { data, loading, error, reload } = useAsync(async () => {
 	if (route.name !== 'video') {
@@ -178,8 +186,25 @@ const dateHint = computed(() => (
 		: undefined
 ))
 const unavailable = computed(() => Boolean(data.value) && data.value.video.availability !== 'available' && !data.value.video.media_available)
+const nextVideo = computed(() => data.value?.video.playlist?.next || null)
+const nextText = computed(() => (
+	nextVideo.value
+		? t('Up next: {title}', { title: nextVideo.value.title })
+		: t('Last video of the playlist')
+))
+
+// The page is kept when autoplay moves on to the next video: whatever the previous one was doing stops then.
+// Reloading the same video, after a change of its settings, leaves its playback alone.
+let shownVideoId = null
 
 watch(data, (value) => {
+	const changed = (value?.video.id ?? null) !== shownVideoId
+	shownVideoId = value?.video.id ?? null
+	if (changed) {
+		session += 1
+		phase.value = 'idle'
+		mediaSrc.value = ''
+	}
 	if (!value) {
 		return
 	}
@@ -192,6 +217,13 @@ watch(data, (value) => {
 			: video.media_available
 				? t('This media is available in the temporary cache.')
 				: t('The media will be downloaded completely before playback.')
+	if (changed && autoplay.value) {
+		if (unavailable.value) {
+			playNext()
+		} else {
+			downloadAndPlay()
+		}
+	}
 })
 
 const playlistOptions = computed(() => [
@@ -213,22 +245,29 @@ function goBack() {
 // Download then play -------------------------------------------------------
 
 let cancelled = false
+let session = 0
 let lastProgressSave = 0
 
 async function downloadAndPlay() {
+	const current = session
+	const active = () => !cancelled && current === session
 	phase.value = 'working'
 	errorText.value = ''
 	statusText.value = t('Preparing playback…')
 	try {
 		const suffix = playlistId.value ? `?playlist_id=${playlistId.value}` : ''
 		const job = await send('POST', `api/videos/${data.value.video.id}/downloads${suffix}`, {})
-		for (let attempt = 0; attempt < 720 && !cancelled; attempt++) {
+		for (let attempt = 0; attempt < 720 && active(); attempt++) {
 			const status = await request(`api/downloads/${job.id}`)
+			if (!active()) {
+				return
+			}
 			if (status.status === 'ready') {
 				mediaMode.value = status.mode === 'audio' ? 'audio' : 'video'
 				mediaSrc.value = apiUrl(`media/downloads/${job.id}`)
 				lastProgressSave = Number(data.value.video.history_position || 0)
 				phase.value = 'playing'
+				prepareNext()
 				await nextTick()
 				await player.value?.play()
 				return
@@ -239,13 +278,47 @@ async function downloadAndPlay() {
 			statusText.value = status.status === 'queued' ? t('Download queued…') : t('Downloading the complete media…')
 			await new Promise((resolve) => setTimeout(resolve, 2000))
 		}
-		if (!cancelled) {
+		if (active()) {
 			throw new Error(t('The download took too long.'))
 		}
 	} catch (failure) {
+		if (!active()) {
+			return
+		}
 		phase.value = 'idle'
 		errorText.value = failure.message
 		notifyError(failure)
+	}
+}
+
+// Autoplay -----------------------------------------------------------------
+
+function setAutoplay(value) {
+	router.replace({ query: { ...route.query, autoplay: value ? '1' : undefined } })
+	if (value && phase.value === 'playing') {
+		prepareNext()
+	}
+}
+
+// While a video plays, the next one is already downloaded, so that it starts as soon as this one ends.
+function prepareNext() {
+	if (autoplay.value && nextVideo.value) {
+		send('POST', `api/videos/${nextVideo.value.id}/downloads?playlist_id=${playlistId.value}`, {}).catch(() => {
+			// The next video asks for its download again when it opens.
+		})
+	}
+}
+
+function playNext() {
+	if (nextVideo.value) {
+		router.push({ name: 'video', params: { id: nextVideo.value.id }, query: { playlistId: playlistId.value, autoplay: '1' } })
+	}
+}
+
+function ended() {
+	saveProgress(true)
+	if (autoplay.value) {
+		playNext()
 	}
 }
 
@@ -437,6 +510,22 @@ async function deleteVideo() {
 	align-items: center;
 	gap: calc(var(--default-grid-baseline) * 3);
 	min-width: 0;
+}
+
+.lucarne-video-toolbar__autoplay {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: calc(var(--default-grid-baseline) * 3);
+	min-width: 0;
+}
+
+.lucarne-video-toolbar__next {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--color-text-maxcontrast);
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .lucarne-description {

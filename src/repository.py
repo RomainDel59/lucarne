@@ -430,6 +430,26 @@ class Repository:
         ]
         return row
 
+    def next_playlist_video(self, user_id: str, playlist_id: int, video_id: int) -> dict[str, Any] | None:
+        """Give the video that follows another one in a playlist, in the order of the playlist.
+
+        A video never read cannot be played, so it is passed over.
+        """
+        rows = self.db.all(
+            """SELECT v.id,v.title,v.availability FROM playlist_videos pv
+               JOIN playlists p ON p.id=pv.playlist_id JOIN videos v ON v.id=pv.video_id
+               WHERE pv.playlist_id=? AND p.user_id=? AND v.user_id=p.user_id AND v.deleting=0
+               ORDER BY pv.position,pv.added_at,v.id""",
+            (playlist_id, user_id),
+        )
+        ids = [int(row["id"]) for row in rows]
+        if video_id not in ids:
+            return None
+        for row in rows[ids.index(video_id) + 1 :]:
+            if row["availability"] != "skipped":
+                return {"id": int(row["id"]), "title": row["title"]}
+        return None
+
     def video_by_youtube_id(self, user_id: str, youtube_id: str) -> dict[str, Any] | None:
         return self.db.one("SELECT * FROM videos WHERE user_id=? AND youtube_id=?", (user_id, youtube_id))
 

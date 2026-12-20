@@ -3,6 +3,12 @@
 		<div ref="pageElement" class="lucarne-page">
 			<PageHeader :title="title">
 				<template v-if="data">
+					<NcButton v-if="data.videos.total" variant="primary" @click="playAll">
+						<template #icon>
+							<PlayIcon :size="20" />
+						</template>
+						{{ t('Play all') }}
+					</NcButton>
 					<NcButton variant="secondary" @click="editing = true">
 						<template #icon>
 							<CogIcon :size="20" />
@@ -79,6 +85,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AlertCircleIcon from 'vue-material-design-icons/AlertCircle.vue'
 import CogIcon from 'vue-material-design-icons/Cog.vue'
 import DeleteIcon from 'vue-material-design-icons/Delete.vue'
+import PlayIcon from 'vue-material-design-icons/Play.vue'
 import PlusIcon from 'vue-material-design-icons/Plus.vue'
 import VideoOutlineIcon from 'vue-material-design-icons/VideoOutline.vue'
 import { request, send } from '../api.js'
@@ -125,6 +132,18 @@ const title = computed(() => (data.value ? entityTitle(data.value.playlist, 'pla
 const removeLabel = computed(() => t('Remove from "{playlist}"', { playlist: title.value }))
 const imported = computed(() => data.value?.playlist.kind === 'youtube')
 const pending = computed(() => data.value?.videos.pending_jobs || [])
+
+// Play the playlist from its first video, each video starting the next one when it ends.
+async function playAll() {
+	try {
+		const first = await request(`api/catalog?playlist_id=${data.value.playlist.id}&page=1&page_size=1`)
+		if (first.items.length) {
+			router.push({ name: 'video', params: { id: first.items[0].id }, query: { playlistId: data.value.playlist.id, autoplay: '1' } })
+		}
+	} catch (failure) {
+		notifyError(failure)
+	}
+}
 
 async function addVideo(url) {
 	try {
