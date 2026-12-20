@@ -379,6 +379,15 @@ async function deleteVideo() {
 	background-color: #000;
 }
 
+/* On a small screen the video spans the whole width, from edge to edge. */
+@media only screen and (max-width: 1023px) {
+	.lucarne-player-shell {
+		width: calc(100% + 2 * var(--lucarne-page-gutter));
+		margin-inline: calc(-1 * var(--lucarne-page-gutter));
+		border-radius: 0;
+	}
+}
+
 .lucarne-player-shell--audio {
 	aspect-ratio: auto;
 	min-height: calc(var(--default-grid-baseline) * 20);
